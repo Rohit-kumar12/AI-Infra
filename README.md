@@ -4,8 +4,8 @@ This project prepares a private subnet for a Qwen deployment on Azure Kubernetes
 
 ## Infrastructure
 
-- [Resource group](terraform/modules/resource_group) groups the Azure resources for the deployment.
-- [VNet](terraform/modules/vnet) creates a `10.20.0.0/16` virtual network and a dedicated `10.20.0.0/22` subnet for AKS nodes. The subnet disables Azure's default outbound access.
+- [Resource group](modules/resource_group) groups the Azure resources for the deployment.
+- [VNet](modules/vnet) creates a `10.20.0.0/16` virtual network and a dedicated `10.20.0.0/22` subnet for AKS nodes. The subnet disables Azure's default outbound access.
 - [Remote state](terraform/backend.tf) uses Azure Blob Storage with Microsoft Entra ID authentication and state locking.
 
 The cluster configuration will need private API server access and an explicit outbound path for the nodes.
@@ -18,10 +18,20 @@ Install Terraform and the Azure CLI. The project uses AzureRM 4.81.0. Use an exi
 az login
 cd terraform
 cp backend.hcl.example backend.hcl
-cp terraform.tfvars.example terraform.tfvars
 ```
 
-Set the storage account, resource group, container and a unique state key in `backend.hcl`. Set the deployment subscription, resource group and region in `terraform.tfvars`. Both local files are ignored by Git.
+Set the storage account, resource group, container and state key in `backend.hcl`. Create `terraform.tfvars` with your deployment settings. Git ignores both local files.
+
+```hcl
+subscription_id     = "00000000-0000-0000-0000-000000000000"
+resource_group_name = "rg-qwen-aks-dev"
+location            = "centralindia"
+
+tags = {
+  project     = "qwen"
+  environment = "dev"
+}
+```
 
 ```sh
 terraform init -backend-config=backend.hcl
