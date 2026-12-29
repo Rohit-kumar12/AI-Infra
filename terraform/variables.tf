@@ -18,3 +18,21 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "vnet_name" {
+  description = "Name of the virtual network for AKS."
+  type        = string
+  default     = "vnet-qwen-aks-dev"
+}
+
+variable "vnet_cidr" {
+  description = "IPv4 address range for the virtual network."
+  type        = string
+  default     = "10.20.0.0/16"
+}
+
+variable "aks_subnet_cidr" {
+  description = "IPv4 address range within the virtual network for AKS nodes."
+  type        = string
+  default     = "10.20.0.0/22"
+}

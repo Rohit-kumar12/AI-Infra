@@ -1,0 +1,4 @@
+resource_group_name  = "rg-terraform-state"
+storage_account_name = "yourstorageaccount"
+container_name       = "tfstate"
+key                  = "qwen-aks/dev.tfstate"

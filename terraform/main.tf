@@ -5,3 +5,14 @@ module "resource_group" {
   location = var.location
   tags     = var.tags
 }
+
+module "vnet" {
+  source = "./modules/vnet"
+
+  resource_group_name = module.resource_group.name
+  location            = module.resource_group.location
+  vnet_name           = var.vnet_name
+  vnet_cidr           = var.vnet_cidr
+  aks_subnet_cidr     = var.aks_subnet_cidr
+  tags                = var.tags
+}
