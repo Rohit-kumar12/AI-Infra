@@ -1,0 +1,85 @@
+name: Terraform Resources
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Terraform operation
+        type: choice
+        required: true
+        default: plan
+        options:
+          - plan
+          - apply
+
+run-name: Terraform Resources · ${{ inputs.operation }} · ${{ github.ref_name }}
+
+permissions: {}
+
+concurrency:
+  group: tf-infra
+  cancel-in-progress: false
+
+jobs:
+  terraform:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: tf-infra
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: terraform
+        shell: bash
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      ARM_USE_OIDC: "true"
+      ARM_USE_CLI: "false"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_resource_group_name: rg-qwen-aks-dev
+      TF_VAR_location: centralindia
+      TF_VAR_tags: '{"project":"qwen","environment":"dev"}'
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.14.8
+          terraform_wrapper: false
+
+      - name: Initialize Azure backend
+        env:
+          TF_STATE_ACCOUNT: ${{ vars.TF_STATE_ACCOUNT }}
+          TF_STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
+          TF_STATE_KEY: ${{ vars.TF_STATE_KEY }}
+        run: |
+          : "${ARM_CLIENT_ID:?Set AZURE_CLIENT_ID in tf-infra}"
+          : "${ARM_TENANT_ID:?Set AZURE_TENANT_ID in tf-infra}"
+          : "${ARM_SUBSCRIPTION_ID:?Set AZURE_SUBSCRIPTION_ID in tf-infra}"
+          : "${TF_STATE_ACCOUNT:?Set TF_STATE_ACCOUNT in tf-infra}"
+          : "${TF_STATE_CONTAINER:?Set TF_STATE_CONTAINER in tf-infra}"
+          : "${TF_STATE_KEY:?Set TF_STATE_KEY in tf-infra}"
+          terraform init -no-color -lockfile=readonly \
+            -backend-config="storage_account_name=$TF_STATE_ACCOUNT" \
+            -backend-config="container_name=$TF_STATE_CONTAINER" \
+            -backend-config="key=$TF_STATE_KEY"
+
+      - name: Validate configuration
+        run: terraform validate -no-color
+
+      - name: Terraform plan
+        run: terraform plan -no-color -lock-timeout=5m -out="$RUNNER_TEMP/terraform.tfplan"
+
+      - name: Terraform apply
+        if: inputs.operation == 'apply'
+        run: terraform apply -no-color -lock-timeout=5m "$RUNNER_TEMP/terraform.tfplan"

@@ -10,33 +10,26 @@ This project prepares a private subnet for a Qwen deployment on Azure Kubernetes
 
 The cluster configuration will need private API server access and an explicit outbound path for the nodes.
 
-## Preview the infrastructure
+## Run Terraform from GitHub Actions
 
-Install Terraform and the Azure CLI. The project uses AzureRM 4.81.0. Use an existing storage account and blob container for state, with the Storage Blob Data Contributor role on the container.
+The [Terraform Resources workflow](.github/workflows/terraform-resources.yml) runs manually from `main` with Terraform 1.14.8 and AzureRM 4.81.0. It uses GitHub OIDC to authenticate with Microsoft Entra ID.
 
-```sh
-az login
-cd terraform
-cp backend.hcl.example backend.hcl
-```
+Create a GitHub environment named `tf-infra` and restrict deployments to `main`. Configure an Entra federated credential for that environment. Grant the app's service principal Contributor on the target subscription to create the resource group and Storage Blob Data Contributor on the existing state container.
 
-Set the storage account, resource group, container and state key in `backend.hcl`. Create `terraform.tfvars` with your deployment settings. Git ignores both local files.
+Add these variables under **Settings → Environments → tf-infra**.
 
-```hcl
-subscription_id     = "00000000-0000-0000-0000-000000000000"
-resource_group_name = "rg-qwen-aks-dev"
-location            = "centralindia"
+| Variable | Value |
+|---|---|
+| `AZURE_CLIENT_ID` | Application (client) ID |
+| `AZURE_TENANT_ID` | Directory (tenant) ID |
+| `AZURE_SUBSCRIPTION_ID` | Target Azure subscription ID |
+| `TF_STATE_ACCOUNT` | Storage account name |
+| `TF_STATE_CONTAINER` | Blob container name |
+| `TF_STATE_KEY` | State blob path, such as `qwen-aks/dev.tfstate` |
 
-tags = {
-  project     = "qwen"
-  environment = "dev"
-}
-```
+Use the existing state location when managing a previous deployment. The workflow targets `rg-qwen-aks-dev` in `centralindia`.
 
-```sh
-terraform init -backend-config=backend.hcl
-terraform validate
-terraform plan
-```
+Open **Actions → Terraform Resources → Run workflow**, select `main`, and choose an operation.
 
-For an existing deployment, use the original state location in `backend.hcl` and run `terraform init -reconfigure -backend-config=backend.hcl` to reuse it.
+- **plan** (default) validates the configuration and prints the proposed changes in the **Terraform plan** step.
+- **apply** generates a fresh plan and applies that exact plan in the same run.
