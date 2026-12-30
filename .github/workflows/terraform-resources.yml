@@ -40,10 +40,6 @@ jobs:
       ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      TF_VAR_resource_group_name: rg-qwen-aks-dev
-      TF_VAR_location: centralindia
-      TF_VAR_tags: '{"project":"qwen","environment":"dev"}'
 
     steps:
       - name: Check out repository
@@ -73,6 +69,13 @@ jobs:
             -backend-config="storage_account_name=$TF_STATE_ACCOUNT" \
             -backend-config="container_name=$TF_STATE_CONTAINER" \
             -backend-config="key=$TF_STATE_KEY"
+
+      - name: Write terraform.tfvars
+        env:
+          TERRAFORM_TFVARS: ${{ vars.TERRAFORM_TFVARS }}
+        run: |
+          : "${TERRAFORM_TFVARS:?Set TERRAFORM_TFVARS in tf-infra}"
+          printf 'subscription_id = "%s"\n%s\n' "$ARM_SUBSCRIPTION_ID" "$TERRAFORM_TFVARS" > terraform.tfvars
 
       - name: Validate configuration
         run: terraform validate -no-color

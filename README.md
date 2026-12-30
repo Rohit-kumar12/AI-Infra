@@ -37,11 +37,12 @@ Add these variables under **Settings → Environments → tf-infra**.
 | `AZURE_CLIENT_ID` | Application (client) ID |
 | `AZURE_TENANT_ID` | Directory (tenant) ID |
 | `AZURE_SUBSCRIPTION_ID` | Target Azure subscription ID |
+| `TERRAFORM_TFVARS` | Contents of `terraform/terraform.tfvars` excluding the `subscription_id` line |
 | `TF_STATE_ACCOUNT` | Storage account name |
 | `TF_STATE_CONTAINER` | Blob container name |
 | `TF_STATE_KEY` | State blob path, such as `qwen-aks/dev.tfstate` |
 
-Use the existing state location when managing a previous deployment. The workflow targets `rg-qwen-aks-dev` in `centralindia`.
+Use the existing state location when managing a previous deployment. Keep all local deployment values in the Git-ignored `terraform/terraform.tfvars` file. The workflow writes that file on the runner using `AZURE_SUBSCRIPTION_ID` and `TERRAFORM_TFVARS`. Update the environment variable when you change the shared settings locally.
 
 Open **Actions → Terraform Resources → Run workflow**, select `main`, and choose an operation.
 
