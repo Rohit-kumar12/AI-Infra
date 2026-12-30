@@ -1,20 +1,34 @@
 # Azure infrastructure for Qwen on AKS
 
-This project prepares a private subnet for a Qwen deployment on Azure Kubernetes Service (AKS). The current Terraform configuration provisions the resource group and network. The AKS cluster and model deployment are planned.
+This project defines the Azure infrastructure for a Qwen deployment on Azure Kubernetes Service (AKS). Terraform provisions the resource group, network and private cluster. The Qwen workload is planned.
 
 ## Infrastructure
 
 - [Resource group](modules/resource_group) groups the Azure resources for the deployment.
 - [VNet](modules/vnet) creates a `10.20.0.0/16` virtual network and a dedicated `10.20.0.0/22` subnet for AKS nodes. The subnet disables Azure's default outbound access.
+- [AKS](modules/aks) creates `aks-qwen-dev` with Azure CNI Overlay and an AKS-managed private DNS zone. A Standard Load Balancer provides outbound connectivity.
 - [Remote state](terraform/backend.tf) uses Azure Blob Storage with Microsoft Entra ID authentication and state locking.
 
-The cluster configuration will need private API server access and an explicit outbound path for the nodes.
+Both Linux node pools use the private subnet and start at their minimum size. AKS manages the live node counts.
+
+| Pool | VM size | Minimum | Maximum |
+|---|---|---:|---:|
+| `system` | `Standard_D2s_v3` | 2 | 3 |
+| `extra` | `Standard_NC4as_T4_v3` with one NVIDIA T4 and 16 GB of GPU memory | 0 | 1 |
+
+The configured `Standard_D2s_v3` has 2 vCPUs per node. [AKS system pools](https://learn.microsoft.com/en-us/azure/aks/use-system-pools) require at least 4 vCPUs per node. For deployment, set `aks_system_node_vm_size` to a supported size such as `Standard_D4s_v3`. With that size, two system nodes and one GPU node require 12 regional vCPUs, including 4 vCPUs of NCASv3_T4 family quota. Both pools at maximum require 16 regional vCPUs.
+
+The GPU pool sets `gpu_driver = "None"`. Install the NVIDIA driver and Kubernetes device plugin before scheduling Qwen. The workload needs a `workload: qwen` node selector, a toleration for `nvidia.com/gpu=present:NoSchedule`, and a limit of `nvidia.com/gpu: 1`.
+
+The Kubernetes API uses a private endpoint and Microsoft Entra authentication with Azure RBAC. To use `kubectl`, connect from a network that can reach the endpoint and resolve its private DNS name. Grant the operator the Azure Kubernetes Service Cluster User Role and a Kubernetes access role such as Azure Kubernetes Service RBAC Cluster Admin.
 
 ## Run Terraform from GitHub Actions
 
 The [Terraform Resources workflow](.github/workflows/terraform-resources.yml) runs manually from `main` with Terraform 1.14.8 and AzureRM 4.81.0. It uses GitHub OIDC to authenticate with Microsoft Entra ID.
 
 Create a GitHub environment named `tf-infra` and restrict deployments to `main`. Configure an Entra federated credential for that environment. Grant the app's service principal Contributor on the target subscription to create the resource group and Storage Blob Data Contributor on the existing state container.
+
+The workflow also needs permission to create and remove the AKS control plane identity's Network Contributor assignment on the subnet. Grant the pipeline service principal Role Based Access Control Administrator at a scope covering the subnet, with a condition limiting assignments to Network Contributor. If the resource group will be created by the workflow, use the parent subscription as the scope for the initial deployment.
 
 Add these variables under **Settings → Environments → tf-infra**.
 
