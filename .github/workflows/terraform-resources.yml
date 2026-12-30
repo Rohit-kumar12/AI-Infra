@@ -41,6 +41,7 @@ jobs:
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_aks_api_client_cidr: ${{ vars.AKS_API_CLIENT_CIDR }}
 
     steps:
       - name: Check out repository
@@ -63,6 +64,7 @@ jobs:
           : "${ARM_CLIENT_ID:?Set AZURE_CLIENT_ID in tf-infra}"
           : "${ARM_TENANT_ID:?Set AZURE_TENANT_ID in tf-infra}"
           : "${ARM_SUBSCRIPTION_ID:?Set AZURE_SUBSCRIPTION_ID in tf-infra}"
+          : "${TF_VAR_aks_api_client_cidr:?Set AKS_API_CLIENT_CIDR in tf-infra}"
           : "${TF_STATE_ACCOUNT:?Set TF_STATE_ACCOUNT in tf-infra}"
           : "${TF_STATE_CONTAINER:?Set TF_STATE_CONTAINER in tf-infra}"
           : "${TF_STATE_KEY:?Set TF_STATE_KEY in tf-infra}"

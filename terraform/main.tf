@@ -24,6 +24,7 @@ module "aks" {
   resource_group_name   = module.resource_group.name
   location              = module.resource_group.location
   subnet_id             = module.vnet.aks_subnet_id
+  api_client_cidr       = var.aks_api_client_cidr
   system_node_vm_size   = var.aks_system_node_vm_size
   system_node_min_count = var.aks_system_node_min_count
   system_node_max_count = var.aks_system_node_max_count

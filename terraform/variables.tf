@@ -34,8 +34,15 @@ variable "aks_subnet_cidr" {
 }
 
 variable "aks_name" {
-  description = "Name of the private AKS cluster."
+  description = "Name of the AKS cluster."
   type        = string
+}
+
+variable "aks_api_client_cidr" {
+  description = "Public IPv4 address allowed to access the Kubernetes API, in /32 notation."
+  type        = string
+  sensitive   = true
+  nullable    = false
 }
 
 variable "aks_system_node_vm_size" {

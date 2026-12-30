@@ -18,6 +18,18 @@ variable "subnet_id" {
   type        = string
 }
 
+variable "api_client_cidr" {
+  description = "Public IPv4 address allowed to access the Kubernetes API, in /32 notation."
+  type        = string
+  sensitive   = true
+  nullable    = false
+
+  validation {
+    condition     = can(cidrnetmask(var.api_client_cidr)) && endswith(var.api_client_cidr, "/32") && var.api_client_cidr != "0.0.0.0/32"
+    error_message = "Provide a single public IPv4 address with a /32 prefix for the AKS API."
+  }
+}
+
 variable "system_node_vm_size" {
   description = "Azure VM size for the Linux system pool."
   type        = string

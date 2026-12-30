@@ -8,7 +8,7 @@ output "name" {
   value       = azurerm_kubernetes_cluster.this.name
 }
 
-output "private_fqdn" {
-  description = "Private DNS name of the Kubernetes API server."
-  value       = azurerm_kubernetes_cluster.this.private_fqdn
+output "fqdn" {
+  description = "Public DNS name of the Kubernetes API server."
+  value       = azurerm_kubernetes_cluster.this.fqdn
 }
