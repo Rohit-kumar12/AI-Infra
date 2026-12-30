@@ -3,6 +3,7 @@ backend.hcl
 *.tfstate
 *.tfstate.*
 *.tfvars
+!terraform.tfvars
 *.tfvars.json
 *.tfplan
 crash.log

@@ -13,10 +13,10 @@ Both Linux node pools use the private subnet and start at their minimum size. AK
 
 | Pool | VM size | Minimum | Maximum |
 |---|---|---:|---:|
-| `system` | `Standard_D2s_v3` | 2 | 3 |
+| `system` | `Standard_D2s_v3` | 1 | 2 |
 | `extra` | `Standard_NC4as_T4_v3` with one NVIDIA T4 and 16 GB of GPU memory | 0 | 1 |
 
-The configured `Standard_D2s_v3` has 2 vCPUs per node. [AKS system pools](https://learn.microsoft.com/en-us/azure/aks/use-system-pools) require at least 4 vCPUs per node. For deployment, set `aks_system_node_vm_size` to a supported size such as `Standard_D4s_v3`. With that size, two system nodes and one GPU node require 12 regional vCPUs, including 4 vCPUs of NCASv3_T4 family quota. Both pools at maximum require 16 regional vCPUs.
+The configured system pool starts with one `Standard_D2s_v3` node with 2 vCPUs. [AKS system pools](https://learn.microsoft.com/en-us/azure/aks/use-system-pools) require at least two nodes with at least 4 vCPUs each. For deployment, set `aks_system_node_min_count` to `2` and use a supported size such as `Standard_D4s_v3`. With that size, two system nodes and one GPU node require 12 regional vCPUs, including 4 vCPUs of NCASv3_T4 family quota.
 
 The GPU pool sets `gpu_driver = "None"`. Install the NVIDIA driver and Kubernetes device plugin before scheduling Qwen. The workload needs a `workload: qwen` node selector, a toleration for `nvidia.com/gpu=present:NoSchedule`, and a limit of `nvidia.com/gpu: 1`.
 
@@ -37,12 +37,11 @@ Add these variables under **Settings → Environments → tf-infra**.
 | `AZURE_CLIENT_ID` | Application (client) ID |
 | `AZURE_TENANT_ID` | Directory (tenant) ID |
 | `AZURE_SUBSCRIPTION_ID` | Target Azure subscription ID |
-| `TERRAFORM_TFVARS` | Contents of `terraform/terraform.tfvars` excluding the `subscription_id` line |
 | `TF_STATE_ACCOUNT` | Storage account name |
 | `TF_STATE_CONTAINER` | Blob container name |
 | `TF_STATE_KEY` | State blob path, such as `qwen-aks/dev.tfstate` |
 
-Use the existing state location when managing a previous deployment. Keep all local deployment values in the Git-ignored `terraform/terraform.tfvars` file. The workflow writes that file on the runner using `AZURE_SUBSCRIPTION_ID` and `TERRAFORM_TFVARS`. Update the environment variable when you change the shared settings locally.
+Use the existing state location when managing a previous deployment. Terraform automatically loads the resource group, region, tags, network and AKS settings from [terraform.tfvars](terraform/terraform.tfvars). The workflow supplies the subscription ID through `TF_VAR_subscription_id` and reads the backend settings from the GitHub environment. Commit changes to `terraform.tfvars` and merge them into `main` for the next run.
 
 Open **Actions → Terraform Resources → Run workflow**, select `main`, and choose an operation.
 

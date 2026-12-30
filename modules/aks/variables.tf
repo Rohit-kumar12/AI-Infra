@@ -28,8 +28,8 @@ variable "system_node_min_count" {
   type        = number
 
   validation {
-    condition     = var.system_node_min_count >= 2 && floor(var.system_node_min_count) == var.system_node_min_count
-    error_message = "The system pool minimum must be an integer of at least two."
+    condition     = var.system_node_min_count >= 1 && floor(var.system_node_min_count) == var.system_node_min_count
+    error_message = "The system pool minimum must be a positive integer."
   }
 }
 
