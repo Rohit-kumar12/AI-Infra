@@ -13,10 +13,10 @@ Both Linux node pools use the private subnet and start at their minimum size. AK
 
 | Pool | VM size | Minimum | Maximum |
 |---|---|---:|---:|
-| `system` | `Standard_D2s_v3` | 1 | 2 |
-| `extra` | `Standard_NC4as_T4_v3` with one NVIDIA T4 and 16 GB of GPU memory | 0 | 1 |
+| `system` | `Standard_D4s_v6` | 1 | 1 |
+| `extra` | `Standard_NC4as_T4_v3` with one NVIDIA T4 and 16 GB of GPU memory | 1 | 1 |
 
-The configured system pool starts with one `Standard_D2s_v3` node with 2 vCPUs. [AKS system pools](https://learn.microsoft.com/en-us/azure/aks/use-system-pools) require at least two nodes with at least 4 vCPUs each. For deployment, set `aks_system_node_min_count` to `2` and use a supported size such as `Standard_D4s_v3`. With that size, two system nodes and one GPU node require 12 regional vCPUs, including 4 vCPUs of NCASv3_T4 family quota.
+This configuration requests one node per pool. Microsoft documents a [minimum of two AKS system nodes](https://learn.microsoft.com/en-us/azure/aks/use-system-pools), so Azure may reject the single system node. The GPU pool requires 4 vCPUs of NCASv3_T4 family quota and keeps one GPU node running even when idle.
 
 The GPU pool sets `gpu_driver = "None"`. Install the NVIDIA driver and Kubernetes device plugin before scheduling Qwen. The workload needs a `workload: qwen` node selector, a toleration for `nvidia.com/gpu=present:NoSchedule`, and a limit of `nvidia.com/gpu: 1`.
 

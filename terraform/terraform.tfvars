@@ -12,10 +12,10 @@ aks_subnet_cidr = "10.20.0.0/22"
 
 aks_name = "aks-qwen-dev"
 
-aks_system_node_vm_size   = "Standard_D2s_v3"
+aks_system_node_vm_size   = "Standard_D4s_v6"
 aks_system_node_min_count = 1
 aks_system_node_max_count = 2
 
 aks_extra_node_vm_size   = "Standard_NC4as_T4_v3"
-aks_extra_node_min_count = 0
+aks_extra_node_min_count = 1
 aks_extra_node_max_count = 1
